@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Blind Cab: choose a guitar cab IR by ear</title>
+<meta name="description" content="Too many cab IRs? Compare them blind: two at a time, equally loud, with the names hidden, until one wins. Free, works in your browser.">
+<meta property="og:title" content="Too many cab IRs? Pick one blind.">
+<meta property="og:description" content="Two at a time, equally loud, names hidden, until one wins.">
+<meta property="og:image" content="https://glinnt.github.io/blind-cab/docs/match.png">
+<meta name="theme-color" content="#4a0f1a">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="setup">
+    <h1>Too many cab IRs? Pick one blind.</h1>
+    <p class="lead">They play two at a time, equally loud, with the names hidden. Keep choosing the one you like until one wins.</p>
+    <div class="cols">
+      <div>
+        <h2>Your IRs</h2>
+        <div id="drop">
+          <label class="btn"><input id="files" type="file" multiple accept=".wav,.aif,.aiff,.flac,audio/*">Choose IR files</label>
+          <label class="btn quiet" id="dirbtn"><input id="dir" type="file" webkitdirectory>Choose a folder</label>
+          <p id="got" role="status">Or drop them here. Up to 256 at once.</p>
+        </div>
+      </div>
+      <div>
+        <h2>What to play through them</h2>
+        <div class="opts" role="radiogroup" aria-label="What to play through them">
+          <label><input type="radio" name="riff" value="heavy" checked><span>Heavy riff</span></label>
+          <label><input type="radio" name="riff" value="clean"><span>Clean chords</span></label>
+          <label><input type="radio" name="riff" value="own"><span>My recording</span></label>
+        </div>
+        <div id="own" hidden>
+          <label class="btn quiet"><input id="take" type="file" accept="audio/*">Choose a recording</label>
+          <p id="takename" role="status">Your guitar with no cab sound on it. The first 20 seconds are used.</p>
+          <label class="check"><input id="amped" type="checkbox" checked>It already has an amp on it (just no cab)</label>
+        </div>
+      </div>
+    </div>
+    <button id="start" disabled>Start</button>
+    <button id="demo" class="quiet">No IRs handy? Try 8 made-up practice cabs</button>
+    <p id="err" role="alert"></p>
+  </section>
+
+  <section id="match" hidden>
+    <h1 id="ask">Which one sounds better?</h1>
+    <p id="where" role="status"></p>
+    <div id="cabs"></div>
+    <div class="row"><button id="stop" class="quiet">Pause</button><button id="same" class="quiet">I can't tell</button><button id="undo" class="quiet">Undo</button></div>
+    <p id="hint">Headphones or good speakers help a lot.</p>
+  </section>
+
+  <section id="result" hidden>
+    <p class="lead" id="kick">Your ears chose</p>
+    <h1 id="win"></h1>
+    <p id="verdict"></p>
+    <div class="row"><button id="check">Was I just guessing?</button><button id="save" class="quiet">Save the list</button><button id="again" class="quiet">Start over</button></div>
+    <h2>How they placed</h2>
+    <ol id="places"></ol>
+  </section>
+</main>
+<footer>Your files stay on your device. <a href="https://github.com/GLINNT/blind-cab">Code</a></footer>
+<noscript>This page needs JavaScript to play sound.</noscript>
+<script src="core.js"></script><script src="app.js"></script>
+</body>
+</html>
