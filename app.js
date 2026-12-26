@@ -20,12 +20,14 @@ function choose(list) {
   $("start").disabled = files.length < 2;
 }
 
-// A plain amp made of a filter, a gain and a soft clipper, so an unprocessed guitar works too
+// Two gain stages with filters around them, like a high-gain amp. The clean setting barely clips.
 async function amp(x, fs, clean) {
   const o = new OfflineAudioContext(1, x.length, fs), s = new AudioBufferSourceNode(o, { buffer: buffer(x, fs) });
-  const f = (type, frequency, gain = 0, Q = 0.7) => new BiquadFilterNode(o, { type, frequency, gain, Q });
-  const curve = Float32Array.from({ length: 4097 }, (_, i) => { const v = i / 2048 - 1; return Math.tanh(v * (clean ? 1.4 : 9) + (clean ? 0 : 0.15)); });
-  const chain = [f("highpass", clean ? 70 : 130), f("peaking", 800, clean ? 0 : 5), new GainNode(o, { gain: clean ? 0.7 : 1 }), new WaveShaperNode(o, { curve, oversample: "4x" }), f("highpass", 40), f("lowshelf", 160, clean ? 1 : 4), f("peaking", 650, clean ? -2 : -5), f("highshelf", 2500, clean ? 3 : 2)];
+  const f = (type, frequency, gain = 0, Q = 0.7) => new BiquadFilterNode(o, { type, frequency, gain, Q }), vol = gain => new GainNode(o, { gain });
+  const clip = (k, lean) => new WaveShaperNode(o, { oversample: "4x", curve: Float32Array.from({ length: 8193 }, (_, i) => Math.tanh((i / 4096 - 1) * k + lean) - Math.tanh(lean)) });
+  const chain = clean
+    ? [f("highpass", 75), f("lowshelf", 200, 1), f("peaking", 500, -3), f("highshelf", 2200, 5), clip(1.3, 0.1), f("highpass", 40)]
+    : [f("highpass", 110), f("peaking", 750, 6, 0.6), vol(0.9), clip(12, 0.2), f("highpass", 90), f("lowpass", 6500), f("peaking", 1500, 2), clip(3.5, -0.12), f("highpass", 45), f("lowshelf", 130, 4), f("peaking", 480, -4, 0.8), f("highshelf", 2800, 4)];
   chain.reduce((a, b) => a.connect(b), s).connect(o.destination); s.start();
   return (await o.startRendering()).getChannelData(0);
 }
@@ -52,7 +54,7 @@ async function begin(demo) {
       const p = Core.peak(x); if (x.length < fs || !p) return say("That recording is silent or shorter than a second.");
       x = x.map(v => v / p * 0.9); for (let i = 0; i < 400; i++) { x[i] *= i / 400; x[x.length - 1 - i] *= i / 400; }
       amped = $("amped").checked ? x : await amp(x, fs, false);
-    } else amped = await amp(Core.riff(fs, kind === "clean"), fs, kind === "clean");
+    } else { const f = await fetch(`sound/${kind}.flac`); if (!f.ok) throw Error("riff missing"); amped = await amp(await mono(await f.arrayBuffer()), fs, kind === "clean"); }
     ko = new Core.Knockout(irs.length, irs.length > 16 ? 4 : 2); check = null; show("match");
     note = bad ? `${bad} file${bad === 1 ? "" : "s"} couldn't be opened and ${bad === 1 ? "was" : "were"} left out. ` : "";
     await next();

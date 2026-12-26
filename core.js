@@ -78,31 +78,6 @@
     return "You couldn't reliably tell them apart. Use either one and go play.";
   }
 
-  // A made-up riff (plucked strings), so there's something to listen to straight away
-  function riff(fs, clean, rnd = Math.random) {
-    const beat = 0.25, n = Math.round(fs * 8), out = new Float32Array(n);
-    const pluck = (hz, at, len, mute, vol) => {
-      const p = fs / hz, N = Math.floor(p), fr = p - N, d = new Float32Array(N + 1); let last = 0;
-      for (let i = 0; i <= N; i++) { const w = rnd() * 2 - 1; last = last * 0.45 + w * 0.55; d[i] = last; }
-      let k = 0, lp = 0; const a = Math.round(at * fs), L = Math.round(len * fs), keep = mute ? 0.965 : 0.9975, rel = Math.round(0.012 * fs);
-      for (let i = 0; i < L; i++) {
-        const c = d[k], nx = d[(k + 1) % (N + 1)], v = c + (nx - c) * (1 - fr); lp = lp * (mute ? 0.55 : 0.28) + v * (mute ? 0.45 : 0.72);
-        d[k] = lp * keep; k = (k + 1) % (N + 1); out[(a + i) % n] += v * vol * Math.min(1, (L - i) / rel);
-      }
-    };
-    const f = s => 82.407 * 2 ** (s / 12);
-    if (clean) {
-      const ch = [[0, 7, 12, 15, 19, 24], [0, 8, 12, 15, 20, 24], [3, 10, 15, 19, 22, 27], [0, 10, 14, 17, 22, 26]];
-      ch.forEach((c, b) => { for (let i = 0; i < 8; i++) pluck(f(c[[0, 2, 3, 4, 5, 4, 3, 2][i]]), b * 2 + i * beat, 1.1, false, 0.32); });
-    } else {
-      const bars = [[0, 1, 1, 0, 1, 1, 3, 5], [0, 1, 1, 0, 1, 1, 7, 6], [0, 1, 1, 0, 1, 1, 3, 5], [8, -1, -1, 7, -1, -1, 3, 2]];
-      bars.forEach((r, b) => r.forEach((s, i) => {
-        if (s === -1) return; const mute = s === 1 || (s === 0 && i), at = b * 2 + i * beat, len = mute ? 0.2 : b === 3 && i < 4 ? 0.72 : 0.24, root = mute ? 0 : s;
-        pluck(f(root), at, len, mute, 0.4); pluck(f(root + 7), at + 0.004, len, mute, 0.34); if (!mute) pluck(f(root + 12), at + 0.007, len, false, 0.24);
-      }));
-    }
-    const p = peak(out); return out.map(v => v / p * 0.9);
-  }
   // Made-up practice cabs: name, low cut, thump, mid, bite, high cut
   const CABS = [
     ["Practice cab 1: dark and thick", 70, [110, 1.3, 6], [420, 1, 1], [2300, 1.2, 4], 3600],
@@ -115,12 +90,14 @@
     ["Practice cab 8: off to the side", 80, [115, 1.1, 5], [380, 1, 3], [1900, 1.1, 3], 3000],
   ];
   function practice(fs) {
-    return CABS.map(([name, hp, a, b, c, lp]) => {
+    return CABS.map(([name, hp, a, b, c, lp], n) => {
       let x = new Float32Array(Math.round(fs * 0.12)); x[0] = 1;
-      for (const q of [biquad("hp", hp, fs, 0.9), biquad("pk", a[0], fs, a[1], a[2]), biquad("pk", b[0], fs, b[1], b[2]), biquad("pk", c[0], fs, c[1], c[2]), biquad("lp", lp, fs, 0.75), biquad("lp", lp * 1.15, fs, 0.6)]) x = run(x, q);
+      let s = n + 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; rnd();
+      const bumps = Array.from({ length: 9 }, () => biquad("pk", 500 * 9 ** rnd(), fs, 3 + 5 * rnd(), rnd() * 11 - 6)); // uneven, like a real speaker and mic
+      for (const q of [...bumps, biquad("hp", hp, fs, 0.9), biquad("pk", a[0], fs, a[1], a[2]), biquad("pk", b[0], fs, b[1], b[2]), biquad("pk", c[0], fs, c[1], c[2]), biquad("lp", lp, fs, 0.75), biquad("lp", lp * 1.15, fs, 0.6)]) x = run(x, q);
       return { name, ir: x };
     });
   }
-  const api = { loudness, match, trim, peak, shuffle, Knockout, earCheck, riff, practice };
+  const api = { loudness, match, trim, peak, shuffle, Knockout, earCheck, practice };
   if (typeof module !== "undefined") module.exports = api; else root.Core = api;
 })(typeof self !== "undefined" ? self : this);

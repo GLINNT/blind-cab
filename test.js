@@ -25,7 +25,6 @@ test("undo goes back one choice", () => {
   const k = new C.Knockout(9, 2, seed(5)), first = [...k.heat]; k.pick(first[0]); k.pick(k.heat[1]); k.undo(); k.undo(); assert.deepEqual(k.heat, first); assert.equal(k.places().length, 0); k.undo();
 });
 test("match count shown is right", () => { const k = new C.Knockout(10, 2, seed(3)); let n = 0; const total = k.heats; while (k.s.round === 1) { assert.equal(k.heats, total); k.pick(k.heat[0]); n++; } assert.equal(n, total); });
-test("riffs and practice cabs are usable sound", () => {
-  for (const clean of [true, false]) { const r = C.riff(48000, clean, seed(9)); assert.equal(r.length, 384000); assert(r.every(Number.isFinite)); assert(C.loudness(r, 48000) > -35); }
+test("practice cabs are usable sound", () => {
   for (const c of C.practice(44100)) { assert(c.ir.every(Number.isFinite)); assert(C.peak(c.ir) > 0.001); assert(Math.abs(c.ir.at(-1)) < 1e-3); }
 });
